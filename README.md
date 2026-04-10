@@ -141,7 +141,7 @@ Multi-field search via `/search/books`. Supported kwargs: `text`, `author`, `isb
 result = await client.search(text="Great Gatsby", author="Fitzgerald")
 ```
 
-### batch_search(queries: list[SearchQuery]) -> list[QueryResult]
+### batch_search(queries, on_progress=None) -> list[QueryResult]
 
 Primary use case. Sends multiple queries with controlled concurrency. Returns results in the same order as input.
 
@@ -168,7 +168,55 @@ Behavior:
 - Checks cache first (batch), only queries ISBNdb for misses
 - Runs misses with `max_concurrent` parallelism, throttled by `requests_per_second`
 - Caches both successful and not_found results (negative caching)
+- Each query is cached immediately when its API response arrives (not after the full batch)
 - Failed queries return `QueryResult(status="error", error="...")` — never raises
+
+#### Progress callback
+
+Pass an optional `on_progress` callback to receive events as the batch progresses. The callback is synchronous (not awaited) and receives a plain dict.
+
+```python
+results = await client.batch_search(queries, on_progress=lambda e: print(e))
+```
+
+Callback signature: `Callable[[dict], None] | None`
+
+Events emitted:
+
+**`batch_cache_checked`** — emitted once after the initial cache lookup:
+
+```python
+{
+    "event": "batch_cache_checked",
+    "total": 11,       # total queries in the batch
+    "cached": 4,       # how many were found in cache
+    "to_fetch": 7,     # how many need API calls
+}
+```
+
+**`query_complete`** — emitted after each individual query finishes (cache hit or API call):
+
+```python
+{
+    "event": "query_complete",
+    "completed": 3,          # how many queries done so far
+    "total": 11,             # total queries in the batch
+    "query": SearchQuery,    # the SearchQuery that was processed
+    "status": "success",     # "success" | "not_found" | "error"
+    "from_cache": False,     # True if result came from cache
+    "books": 20,             # number of books in the result
+}
+```
+
+Example with SSE streaming:
+
+```python
+async with ISBNdbClient(cache="dynamodb", dynamo_table="my-table") as client:
+    results = await client.batch_search(
+        queries,
+        on_progress=lambda e: emitter.emit(e),
+    )
+```
 
 ### quota() -> RateLimit
 

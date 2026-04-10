@@ -1,5 +1,6 @@
 import asyncio
 import os
+from collections.abc import Callable
 
 from logorator import Logger
 
@@ -79,7 +80,7 @@ class ISBNdbClient:
         return await self._cached_get("/search/books", params)
 
     @Logger(exclude_args=["self"])
-    async def batch_search(self, queries: list[SearchQuery]) -> list[QueryResult]:
+    async def batch_search(self, queries: list[SearchQuery], on_progress: Callable[[dict], None] | None = None) -> list[QueryResult]:
         keys_and_params = []
         for q in queries:
             params = {"text": q.title}
@@ -96,13 +97,31 @@ class ISBNdbClient:
             data["from_cache"] = True
             results[key] = QueryResult.model_validate(data)
 
+        total = len(queries)
+        key_to_query = {k: q for (k, _), q in zip(keys_and_params, queries)}
+
+        if on_progress:
+            on_progress({"event": "batch_cache_checked", "total": total, "cached": len(cached), "to_fetch": total - len(cached)})
+
+        completed = 0
+        for key in cached:
+            completed += 1
+            if on_progress:
+                r = results[key]
+                on_progress({"event": "query_complete", "completed": completed, "total": total, "query": key_to_query[key], "status": r.status, "from_cache": True, "books": len(r.books)})
+
         async def _fetch(key: str, params: dict):
+            nonlocal completed
             async with self._semaphore:
                 try:
                     result = await self._cached_get("/search/books", params)
                     results[key] = result
                 except Exception as e:
                     results[key] = QueryResult(status="error", error=str(e))
+                completed += 1
+                if on_progress:
+                    r = results[key]
+                    on_progress({"event": "query_complete", "completed": completed, "total": total, "query": key_to_query[key], "status": r.status, "from_cache": False, "books": len(r.books)})
 
         tasks = [_fetch(k, p) for k, p in keys_and_params if k not in cached]
         await asyncio.gather(*tasks)

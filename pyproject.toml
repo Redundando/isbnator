@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "isbnator"
-version = "0.0.2"
+version = "0.0.3"
 description = "Async Python client for the ISBNdb REST API v2 with caching and rate limiting."
 readme = "README.md"
 license = "MIT"

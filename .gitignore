@@ -5,4 +5,7 @@ __pycache__/
 *.egg-info/
 .isbndb_cache/
 .test_cache/
+dist/
+build/
+*.egg-info/
 .ai-docs/

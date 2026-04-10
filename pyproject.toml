@@ -1,12 +1,20 @@
 [build-system]
 requires = ["setuptools>=68.0", "wheel"]
-build-backend = "setuptools.backends._legacy:_Backend"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "isbnator"
-version = "0.1.0"
+version = "0.0.1"
 description = "Async Python client for the ISBNdb REST API v2 with caching and rate limiting."
+readme = "README.md"
+license = "MIT"
 requires-python = ">=3.11"
+authors = [{name = "Arved Klöhn", email = "arved.kloehn@gmail.com"}]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Framework :: AsyncIO",
+]
 dependencies = [
     "httpx",
     "pydantic",
@@ -17,3 +25,10 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest", "pytest-asyncio"]
+
+[project.urls]
+Homepage = "https://github.com/Redundando/isbnator"
+Repository = "https://github.com/Redundando/isbnator"
+
+[tool.setuptools.packages.find]
+include = ["isbnator*"]

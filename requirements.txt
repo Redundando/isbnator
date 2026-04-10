@@ -1,0 +1,5 @@
+httpx
+pydantic
+dynamorator>=0.1.7
+logorator>=2.0.0
+python-dotenv

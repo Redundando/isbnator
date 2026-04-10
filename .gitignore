@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.isbndb_cache/
+.test_cache/
+.ai-docs/

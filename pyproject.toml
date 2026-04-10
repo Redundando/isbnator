@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "isbnator"
+version = "0.1.0"
+description = "Async Python client for the ISBNdb REST API v2 with caching and rate limiting."
+requires-python = ">=3.11"
+dependencies = [
+    "httpx",
+    "pydantic",
+    "dynamorator>=0.1.7",
+    "logorator>=2.0.0",
+    "python-dotenv",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-asyncio"]
